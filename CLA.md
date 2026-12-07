@@ -69,3 +69,46 @@ The following accounts are allowlisted in [`cla-signers.json`](https://github.co
   git -C ../cla-signatures push origin HEAD:cla-signatures
   git worktree remove ../cla-signatures
   ```
+
+### Changing the CLA workflow
+
+Every repository calls the reusable workflow pinned to a commit, not `@master`:
+
+```yaml
+uses: NativeScript/.github/.github/workflows/cla.yml@<commit-sha> # v1.0.0
+```
+
+To ship a change to `.github/workflows/cla.yml` or `scripts/check-cla.mjs`:
+
+1. Merge it to `master` through a pull request (`master` requires one).
+2. Push a new semver tag on the merge commit, e.g. `git tag v1.0.1 <sha> && git push origin v1.0.1`.
+3. Dependabot opens a pull request in each repository that moves the pin to the new tag's commit. Merge them once the `✍️ CLA` check passes.
+
+Each repository's `.github/dependabot.yml` has a `github-actions` entry that watches the pin. Repositories that had no Dependabot config got one limited to this dependency:
+
+```yaml
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: weekly
+  allow:
+    - dependency-name: NativeScript/.github
+```
+
+> [!WARNING]
+> `dependency-name: NativeScript/.github` has not been confirmed to match a reusable workflow reference. The first tag after `v1.0.0` is the test. If no bump pull requests appear within a week of pushing a tag:
+>
+> 1. Open a repository's **Insights → Dependency graph → Dependabot** and read the latest `github-actions` update job log to see which dependency name Dependabot reports for the pin.
+> 2. Change the `allow` entry in the repositories that have one to that name (likely `NativeScript/.github/.github/workflows/cla.yml`), or to the wildcard `NativeScript/.github*`.
+> 3. Until that is fixed, bump the pin directly: replace the commit SHA and tag comment in each repository's `.github/workflows/cla.yml`.
+>
+> The `android`, `ios`, `NativeScript` and `nativescript-cli` repositories use an unfiltered `github-actions` entry and are not affected.
+
+### Organization Actions policies
+
+Since December 2, 2026, GitHub blocks `pull_request_target` in public repositories that have no Actions event policy. This workflow needs that event to comment on pull requests from forks. Two organization policies (**Settings → Actions → Policies**) keep it working:
+
+- **CLA workflow: allow pull_request_target**: allows only `pull_request_target`, `issue_comment`, `workflow_dispatch` and `workflow_call` for `.github/workflows/cla.yml`.
+- **All other workflows: block pull_request_target**: allows every other event for `.github/workflows/**` except `cla.yml`, so no other workflow can use `pull_request_target`.
+
+If either policy is removed, the `✍️ CLA` check fails at startup in every repository with "This run likely failed because of a workflow file issue".
