@@ -110,6 +110,53 @@ test('passes when unsigned contributor posts exact signing comment', () => {
 	assert.deepEqual(res, { ok: true });
 });
 
+test('reports an unsigned login once across the PR author and their commits', () => {
+	const res = checkClaIdentities(
+		[
+			{ githubLogin: 'NewContributor', name: 'NewContributor', email: null },
+			{ githubLogin: 'NewContributor', name: 'New', email: 'new@example.com' },
+			{ githubLogin: 'newcontributor', name: 'New', email: 'other@example.com' },
+		],
+		makeBaseSigners(),
+	);
+	assert.equal(res.ok, false);
+	assert.deepEqual(
+		res.missing.map((entry) => entry.reason),
+		['@NewContributor has not signed the CLA'],
+	);
+});
+
+test('still checks every identity of a login before reporting it', () => {
+	const res = checkClaIdentities(
+		[
+			{ githubLogin: 'NewContributor', name: 'New', email: 'noreply@anthropic.com' },
+			{ githubLogin: 'NewContributor', name: 'New', email: 'new@example.com' },
+		],
+		makeBaseSigners(),
+	);
+	assert.equal(res.ok, false);
+	assert.equal(res.missing.length, 1);
+});
+
+test('keeps unlinked commit author names and emails inside their code span', () => {
+	const res = checkClaIdentities(
+		[
+			{
+				githubLogin: null,
+				name: 'Eve` [click](https://evil.example) @NativeScript/team\n`x',
+				email: 'eve`@local.invalid',
+			},
+		],
+		makeBaseSigners(),
+	);
+	assert.equal(res.ok, false);
+	const reason = res.missing[0].reason;
+	const span = reason.match(/^Commit author `([^`]*)` is not linked/);
+	assert.ok(span, reason);
+	assert.doesNotMatch(span[1], /[`\n]/);
+	assert.match(span[1], /<eve@local\.invalid>$/);
+});
+
 test('provides actionable diagnostics when commit has no linked GitHub login', () => {
 	const base = makeBaseSigners();
 	const res = checkClaIdentities(

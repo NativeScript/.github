@@ -11,20 +11,34 @@ export function normalize(value) {
 	return String(value).trim().toLowerCase();
 }
 
+// Commit author names and emails are attacker-controlled and end up inside a
+// Markdown code span in the bot's PR comment: keep them from closing the span.
+function sanitizeLabelPart(value) {
+	return String(value)
+		.replace(/[`\u0000-\u001f\u007f]/g, '')
+		.trim()
+		.slice(0, 100);
+}
+
 function identityLabel(identity) {
 	if (identity.githubLogin) {
 		return `@${identity.githubLogin}`;
 	}
-	if (identity.name && identity.email) {
-		return `${identity.name} <${identity.email}>`;
+	const name = identity.name ? sanitizeLabelPart(identity.name) : '';
+	const email = identity.email ? sanitizeLabelPart(identity.email) : '';
+	if (name && email) {
+		return `${name} <${email}>`;
 	}
-	if (identity.email) {
-		return identity.email;
+	return email || name || 'unknown identity';
+}
+
+function identityKey(identity) {
+	if (identity.githubLogin) {
+		return `login:${normalize(identity.githubLogin)}`;
 	}
-	if (identity.name) {
-		return identity.name;
-	}
-	return 'unknown identity';
+	return [identity.email, identity.name]
+		.map((part) => (part ? normalize(part) : ''))
+		.join('|');
 }
 
 export function parseClaSignersFile(raw) {
@@ -221,23 +235,21 @@ export function hasSignedCla(identity, signersFile) {
 
 export function checkClaIdentities(identities, signersFile) {
 	const missing = [];
-	const seen = new Set();
+	const reported = new Set();
 
 	for (const identity of identities) {
-		const key = [identity.githubLogin, identity.email, identity.name]
-			.map((part) => (part ? normalize(part) : ''))
-			.join('|');
-		if (seen.has(key)) {
-			continue;
-		}
-		seen.add(key);
-
 		if (isAllowlistedIdentity(identity, signersFile)) {
 			continue;
 		}
 		if (hasSignedCla(identity, signersFile)) {
 			continue;
 		}
+
+		const key = identityKey(identity);
+		if (reported.has(key)) {
+			continue;
+		}
+		reported.add(key);
 
 		const reason = identity.githubLogin
 			? `${identityLabel(identity)} has not signed the CLA`
