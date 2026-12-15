@@ -1207,6 +1207,16 @@
 			"github": "LorenzGit",
 			"signedAt": "2026-12-11",
 			"cla": "individual"
+		},
+		{
+			"github": "NginxL",
+			"signedAt": "2026-12-06",
+			"cla": "individual"
+		},
+		{
+			"github": "flaviomartil",
+			"signedAt": "2026-12-14",
+			"cla": "individual"
 		}
 	]
 }
