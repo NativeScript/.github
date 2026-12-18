@@ -1222,6 +1222,11 @@
 			"github": "adrian-niculescu",
 			"signedAt": "2026-11-23",
 			"cla": "individual"
+		},
+		{
+			"github": "DmitriyVdE",
+			"signedAt": "2026-12-08",
+			"cla": "individual"
 		}
 	]
 }
