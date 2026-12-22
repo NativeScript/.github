@@ -1227,6 +1227,11 @@
 			"github": "DmitriyVdE",
 			"signedAt": "2026-12-08",
 			"cla": "individual"
+		},
+		{
+			"github": "jssrom",
+			"signedAt": "2026-12-21",
+			"cla": "individual"
 		}
 	]
 }
