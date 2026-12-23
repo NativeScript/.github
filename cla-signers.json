@@ -1232,6 +1232,16 @@
 			"github": "jssrom",
 			"signedAt": "2026-12-21",
 			"cla": "individual"
+		},
+		{
+			"github": "ws-rush",
+			"signedAt": "2026-12-14",
+			"cla": "individual"
+		},
+		{
+			"github": "james-pre",
+			"signedAt": "2026-12-23",
+			"cla": "individual"
 		}
 	]
 }
